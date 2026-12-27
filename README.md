@@ -1,35 +1,78 @@
-# wt-datamines-auto-analyzer
+<div align="center">
 
-![](packaging/icons/128x128/io.github.pixtolero.WtDataminesAutoAnalyzer.png)
+<img src="packaging/icons/128x128/io.github.pixtolero.WtDataminesAutoAnalyzer.png" width="96" alt="">
 
-Automated **War Thunder datamine analyzer**: watches [gszabi99/War-Thunder-Datamine](https://github.com/gszabi99/War-Thunder-Datamine), classifies what every commit changes (new vehicles, BR, shop, missions, localization, images…), and reports it in a GTK4 / libadwaita GUI, in the terminal and on Discord. It can keep running in the background and send you a desktop notification as soon as a new commit has been analysed.
+# WT Datamines Auto Analyzer
 
-> ⚠️ Not affiliated with, or endorsed by, Gaijin Entertainment.
+**Know what changed in War Thunder before the patch notes do.**
+
+[![Tests](https://github.com/pixtolero/wt-datamines-auto-analyzer/actions/workflows/tests.yml/badge.svg)](https://github.com/pixtolero/wt-datamines-auto-analyzer/actions/workflows/tests.yml)
+[![Latest release](https://img.shields.io/github/v/release/pixtolero/wt-datamines-auto-analyzer)](https://github.com/pixtolero/wt-datamines-auto-analyzer/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Linux](https://img.shields.io/badge/platform-Linux-informational)
+
+</div>
+
+The [War Thunder datamine](https://github.com/gszabi99/War-Thunder-Datamine) is a commit every few hours, some of them with thousands of changed files. This tool reads each commit for you and turns it into a short, readable summary: new vehicles with their tier, BR and release date, BR changes and penalties, weapon and flight-model tweaks, events, decals, missions, sounds and images. It shows it in a desktop app, in the terminal, and on **Discord**, and it can run quietly in the background and notify you as soon as something notable lands.
+
+> ⚠️ Not affiliated with, or endorsed by, Gaijin Entertainment. The analysis is automatic and heuristic, so it can miss or misword things: treat it as a quick overview, not as an official source.
 
 ![Main window: new vehicles detected in a commit](screenshots/new-vehicles.png)
 
+## What it tells you
+
+Real lines produced from recent commits (the app shows them in the language of your interface):
+
+```text
+🆕 F-16CM [USA], F-16CM [GER], F-16CM [GBR], F-16CM [FRA], F-16CM [SWE], F-16CM [ITA] — tier VIII · BR AB 13.7 / RB 14.0 / SB 14.0 · release 2023-09-19
+📈 BR penalties: AIM-120C +0.3 (F/A-18E, F/A-18F, Typhoon FGR.4, F-2000A, EF-2000); AIM-9X-2 +0.3 → +0.7 (F/A-18E, F/A-18F)
+🚙 Max speed changed (gear ratios): MR-VP, NKL-26, NKL-26-42 — forward ≈ +16.5%, reverse ≈ +66.7%
+🛰️ GNSS launching disabled: 6 weapons (RGM-84D, 3M24, 4K40, +3)
+👁️ Visual detection changed: base range for a 0 m target 4000 → 9000 m (+125%), below-horizon multiplier 3.2 / 4 → 2.2
+🛡️ Chaff added to the countermeasure launchers of ☢F-16CM
+🚀 Weapons rebalanced: 29 weapons (NOMADS SAM, AIM-9X SAM, 127mm Iris T, +26): rangeBand2: 9000 → 9500 (+6%); gateWidth: 0.25 → 0.65 (+160%)
+🎯 Nuclear Escalation: time to lose instant detection removed (was 10 s)
+```
+
+Every commit starts with this *Highlights* block; the full, categorised details (with +/−/≠ tags on every change) follow, and nothing is cut, even for a major update with thousands of sections.
+
+## Why you might want it
+
+- **You don't read raw diffs.** Identical changes are grouped ("29 weapons with the same change"), ids become in-game names, and the noise (version bumps, shuffled files) is filtered out.
+- **It reaches you.** Desktop notifications, a system-tray icon, and Discord alerts (highlights only, one coloured embed per category, with the images of new vehicles) for you or for your squadron / community server.
+- **It speaks your language.** The interface and the highlights are in English, French, German, Italian, Spanish and Russian.
+- **It stays out of the way.** Close the window and it keeps checking; each commit is alerted only once, whether you use the app, the command line or cron.
+- **It is checked against real data.** The test suite replays real commits (a 37-vehicle update, for example) and fails if a highlight regresses.
+
 ## Features
 
-- **Commit analysis**: every commit is turned into readable sections instead of a raw diff, with the changed files grouped by category.
-- **Highlights first**: each commit starts with a colour-coded *Highlights* block with what matters: new vehicles (tier, BR, premium, event, release date), BR changes, events, new decals / titles / medals, profile frames, trophies, art for new vehicles, reworked UI scripts. A badge in the commit list sums it up (🆕 vehicles, 📈 BR changes, ★ events and cosmetics), and notifications quote the first lines.
-- **Nothing is cut**: very large commits (a major update has thousands of sections) are shown in *Part 1*, *Part 2*… tabs; sections are colour-coded by category with +/−/≠ tags on every change.
-- **BR changes** (AB / RB / SB, read from `wpcost.blkx`), **shop and marketplace visibility changes**, new missions, game parameters, localization texts grouped by kind, game-code changes.
-- **Images**: changed images are downloaded and shown as thumbnails (click to open); new ones are also linked in the report.
-- **Game versions**: the sidebar shows the current *dev* version (datamine), the *WiP live* and the *regular live* versions ([War-Thunder-Live-Version](https://github.com/gszabi99/War-Thunder-Live-Version)).
-- **Background watching & notifications**: close the window and the app keeps polling; a desktop notification is sent for each new commit (new vehicles only, notable commits, or every commit: your choice). Optional start at login, hidden.
-- **Discord alerts**: optionally *highlights only* (every notable finding as text, one coloured embed per category, over several messages if needed, then the images); send any analysis to a webhook (button in the GUI), or automatically for new notable commits. Each commit is alerted only once, even if you use both the GUI and the command line (shared state file).
+- **Commit analysis** into readable, colour-coded sections, with changed files grouped by category.
+- **Highlights** for new vehicles (tier, BR, premium, event, release date), BR changes and penalties, shop and marketplace visibility, weapons, flight models, sensors, loadouts, modifications, events, decals, titles, medals, profile backgrounds, banners, missions, sounds and camouflages.
+- **Images**: changed images are downloaded and shown as thumbnails; new ones are linked in the report and can be attached to Discord alerts.
+- **Game versions** in the sidebar: current *dev* (datamine), *WiP live* and *regular live* ([War-Thunder-Live-Version](https://github.com/gszabi99/War-Thunder-Live-Version)).
+- **Discord alerts**: send any analysis to a webhook, or let new notable commits go out automatically.
 - **Analyse any commit**: paste a SHA or a commit URL.
-- **Search** in the displayed commit (`Ctrl+F`): filters the highlights and all sections of all parts, highlighting the hits.
-- **Copy as Markdown**, **open on GitHub**, filter out commits with nothing notable.
-- **Preferences**: sync interval, your own Discord webhook, notifications, background mode, language.
-- **i18n**: English, French, German, Italian, Spanish and Russian interface. The highlights are translated into the interface language.
-- **Command line**: the same analysis engine as a terminal tool (`--loop`, cron entry, one-shot `--commit`).
+- **Search** in the displayed commit (`Ctrl+F`), **copy as Markdown**, **open on GitHub**, filter out commits with nothing notable.
+- **Command line**: the same engine as a terminal tool (`--loop`, cron entry, one-shot `--commit`).
 
 | | |
 |---|---|
 | ![Commit details with images](screenshots/commit-details.png) | ![Preferences](screenshots/preferences.png) |
 
-## Installation
+## Quick start
+
+Download the package for your distribution from the [latest release](https://github.com/pixtolero/wt-datamines-auto-analyzer/releases/latest) and install it:
+
+```bash
+sudo apt install ./wt-datamines-auto-analyzer_*_all.deb          # Debian, Ubuntu, Mint
+sudo dnf install ./wt-datamines-auto-analyzer-*.noarch.rpm       # Fedora
+sudo pacman -U ./wt-datamines-auto-analyzer-*-any.pkg.tar.zst    # Arch, CachyOS, Manjaro
+nix run github:pixtolero/wt-datamines-auto-analyzer              # Nix, no install
+```
+
+Then open **WT Datamines Auto Analyzer** from your application menu. Add a free [GitHub token](#reference) in the Preferences if you can (it raises the API limit from 60 to 5000 requests/hour) and, optionally, a Discord webhook. Flatpak, source install and details are below.
+
+## Install (all options)
 
 Requirements: Python 3.10+, GTK 4 and **libadwaita 1.5+** (for the About dialog), and `requests`. The packages below pull them in for you.
 
@@ -110,7 +153,7 @@ The install is **per-user: no sudo, nothing outside your home directory**. It ad
 
 | What | Where |
 |---|---|
-| The three Python scripts | `~/.local/share/wt-datamines-auto-analyzer/` |
+| The Python modules (engine, GUI, tray, translations) | `~/.local/share/wt-datamines-auto-analyzer/` |
 | GUI launcher (`wt-datamines-auto-analyzer`) | `~/.local/bin/` |
 | Command-line launcher (`wt-datamines-watch`) | `~/.local/bin/` |
 | Menu entry ("WT Datamines Auto Analyzer") | `~/.local/share/applications/io.github.pixtolero.WtDataminesAutoAnalyzer.desktop` |
@@ -124,13 +167,13 @@ For a **system-wide install** (or to build a package): `sudo ./install.sh --pref
 
 ### Run without installing
 
-Keep the scripts in the same folder (`wt_datamine_gui.py` imports `wt_datamine_watch.py` and `wt_datamine_tray.py`) and run:
+Keep the `.py` files together in the same folder (`wt_datamine_gui.py` imports the engine, the tray and the `i18n_*.py` translations) and run:
 
 ```bash
 python3 wt_datamine_gui.py
 ```
 
-## Background mode and notifications
+## Running in the background
 
 - **Closing the window keeps the app running** and checking for new commits (setting *Keep running when the window is closed*, on by default). The first time, a notification tells you how to quit for good.
 - Menu → **Run in background** hides the window on purpose; menu → **Quit** (or `Ctrl+Q`) exits completely.
@@ -140,7 +183,76 @@ python3 wt_datamine_gui.py
 - **System-tray icon**: left-click shows the window; right-click gives a menu with *Show window*, *Check for new commits* and *Quit*. It uses the StatusNotifierItem protocol (KDE Plasma, Cinnamon, XFCE, Waybar, ...); on GNOME you need the *AppIndicator and KStatusNotifierItem Support* extension. If your desktop has no tray, nothing is shown and everything else works as before. The icon is monochrome (it follows the panel colours) and needs the app to be installed (`./install.sh`) so it is found by name. *Run in the background* and *Start at login* are in Preferences.
 - The *Pause* button in the sidebar suspends watching altogether.
 
-## Uninstall
+## Using it
+
+### GUI
+
+Launch **WT Datamines Auto Analyzer** from your application menu, or run `wt-datamines-auto-analyzer`. From a source checkout: `python3 wt_datamine_gui.py`.
+
+- Pick a commit in the sidebar. Badges show its content (`NEW 2` = new vehicles, `5 sections`, `VERSION` for version-only commits).
+- 🔍 analyses any commit by SHA or URL, ⟳ refreshes now, ⏸ pauses watching.
+- **Discord** sends the current analysis to your webhook, the clipboard button copies it as Markdown, the browser button opens the commit on GitHub.
+
+### Command line
+
+```bash
+wt-datamines-watch                          # single poll (ideal for cron)
+wt-datamines-watch --loop                   # continuous mode, polls every DATAMINE_POLL_INTERVAL seconds
+wt-datamines-watch --commit <sha|url>       # analyse ONE commit now (add --dump to save it, --discord to post it)
+wt-datamines-watch --terminal-only          # skip the Discord webhook
+wt-datamines-watch --install-cron [MIN]     # add a crontab entry (default every 15 min); see also --cron-status, --uninstall-cron
+wt-datamines-watch --forget-ledger          # reset the "already alerted" ledger
+wt-datamines-watch --help                   # all options
+```
+
+## Reference
+
+<details>
+<summary><b>Configuration and environment variables</b></summary>
+
+The GUI saves its settings in `~/.config/wt-datamines/config.json` (language, sync interval, notifications, background, your Discord webhook). The file is restricted to your user because it can hold the webhook URL. These settings win over the environment variables below for the GUI; the command line only reads the environment.
+
+| Env var | Default | Meaning |
+|---|---|---|
+| `GITHUB_TOKEN` | *(none)* | **Strongly recommended**: raises the GitHub API limit from 60 to 5000 requests/hour. A version-bump backlog can burn the anonymous limit in one run. |
+| `DATAMINE_DISCORD_WEBHOOK_URL` | *(none)* | Discord webhook for alerts (`DISCORD_WEBHOOK_URL` also works). In the GUI you can set your own in Preferences instead. |
+| `DATAMINE_DISCORD_HIGHLIGHTS_ONLY` | *(off)* | `1` sends only the highlights to Discord: all of them, as text in one coloured embed per category (new vehicles, BR changes, pre-orders, vehicle models, events, skins, sounds…), split over several messages when Discord's limits require it, then the relevant images (a commit without any highlight sends nothing). In the GUI: *Highlights only* in the Discord section of Preferences. |
+| `DATAMINE_POLL_INTERVAL` | `900` | Seconds between polls (GUI: *Sync interval* in Preferences, minimum 1 minute). |
+| `DATAMINE_STATE_FILE` | `~/.local/state/wt-datamines/last_sha.json` | Last analysed commit + "already alerted" ledger, shared by the GUI and the CLI. |
+| `DATAMINE_PICS_DIR` | `~/.local/share/wt-datamines/pics` | Where changed images are downloaded (one folder per commit). |
+| `DATAMINE_DUMP_DIR` | `~/.local/share/wt-datamines/dumps` | Where `--commit --dump` saves raw commits. |
+| `DATAMINE_MAX_SECTIONS` | `300` | Maximum number of sections shown for a very large commit. |
+| `DATAMINE_GUI_MAX_IMAGES` | `48` | Maximum thumbnails per commit in the GUI. |
+
+Example for a terminal session (do not commit tokens or webhook URLs):
+
+```bash
+export GITHUB_TOKEN=ghp_xxx
+export DATAMINE_DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
+wt-datamines-auto-analyzer
+```
+
+</details>
+
+<details>
+<summary><b>Where the files go</b></summary>
+
+The app follows the XDG base directories (`XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME` are honoured):
+
+| What | Where |
+|---|---|
+| GUI settings (language, webhook, token…) | `~/.config/wt-datamines/config.json` |
+| `.env` read by the CLI (`GITHUB_TOKEN`, webhook; `~/.env` works too) | `~/.config/wt-datamines/.env` |
+| Downloaded images / raw commit dumps | `~/.local/share/wt-datamines/pics/`, `…/dumps/` |
+| Last analysed commit + dedup ledger, cron log | `~/.local/state/wt-datamines/last_sha.json`, `watch.log` |
+| Local git clone, history of analysed commits | `~/.cache/wt-datamines/repo/`, `history.json` |
+
+Files from older versions are moved there automatically on first launch.
+
+</details>
+
+<details>
+<summary><b>Uninstall</b></summary>
 
 Installed from a package:
 
@@ -169,91 +281,35 @@ rm -f ~/.config/autostart/io.github.pixtolero.WtDataminesAutoAnalyzer.desktop
 rm -rf ~/.config/wt-datamines ~/.local/share/wt-datamines ~/.local/state/wt-datamines ~/.cache/wt-datamines   # optional: settings, data, state, cache
 ```
 
-## Usage
-
-### GUI
-
-Launch **WT Datamines Auto Analyzer** from your application menu, or run `wt-datamines-auto-analyzer`. From a source checkout: `python3 wt_datamine_gui.py`.
-
-- Pick a commit in the sidebar. Badges show its content (`NEW 2` = new vehicles, `5 sections`, `VERSION` for version-only commits).
-- 🔍 analyses any commit by SHA or URL, ⟳ refreshes now, ⏸ pauses watching.
-- **Discord** sends the current analysis to your webhook, the clipboard button copies it as Markdown, the browser button opens the commit on GitHub.
-
-### Command line
-
-```bash
-wt-datamines-watch                          # single poll (ideal for cron)
-wt-datamines-watch --loop                   # continuous mode, polls every DATAMINE_POLL_INTERVAL seconds
-wt-datamines-watch --commit <sha|url>       # analyse ONE commit now (add --dump to save it, --discord to post it)
-wt-datamines-watch --terminal-only          # skip the Discord webhook
-wt-datamines-watch --install-cron [MIN]     # add a crontab entry (default every 15 min); see also --cron-status, --uninstall-cron
-wt-datamines-watch --forget-ledger          # reset the "already alerted" ledger
-wt-datamines-watch --help                   # all options
-```
-
-## Where the files go
-
-The app follows the XDG base directories (`XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME` are honoured):
-
-| What | Where |
-|---|---|
-| GUI settings (language, webhook, token…) | `~/.config/wt-datamines/config.json` |
-| `.env` read by the CLI (`GITHUB_TOKEN`, webhook; `~/.env` works too) | `~/.config/wt-datamines/.env` |
-| Downloaded images / raw commit dumps | `~/.local/share/wt-datamines/pics/`, `…/dumps/` |
-| Last analysed commit + dedup ledger, cron log | `~/.local/state/wt-datamines/last_sha.json`, `watch.log` |
-| Local git clone, history of analysed commits | `~/.cache/wt-datamines/repo/`, `history.json` |
-
-Files from older versions are moved there automatically on first launch.
-
-## Configuration
-
-The GUI saves its settings in `~/.config/wt-datamines/config.json` (language, sync interval, notifications, background, your Discord webhook). The file is restricted to your user because it can hold the webhook URL. These settings win over the environment variables below for the GUI; the command line only reads the environment.
-
-| Env var | Default | Meaning |
-|---|---|---|
-| `GITHUB_TOKEN` | *(none)* | **Strongly recommended**: raises the GitHub API limit from 60 to 5000 requests/hour. A version-bump backlog can burn the anonymous limit in one run. |
-| `DATAMINE_DISCORD_WEBHOOK_URL` | *(none)* | Discord webhook for alerts (`DISCORD_WEBHOOK_URL` also works). In the GUI you can set your own in Preferences instead. |
-| `DATAMINE_DISCORD_HIGHLIGHTS_ONLY` | *(off)* | `1` sends only the highlights to Discord: all of them, as text in one coloured embed per category (new vehicles, BR changes, pre-orders, vehicle models, events, skins, sounds…), split over several messages when Discord's limits require it, then the relevant images (a commit without any highlight sends nothing). In the GUI: *Highlights only* in the Discord section of Preferences. |
-| `DATAMINE_POLL_INTERVAL` | `900` | Seconds between polls (GUI: *Sync interval* in Preferences, minimum 1 minute). |
-| `DATAMINE_STATE_FILE` | `~/.local/state/wt-datamines/last_sha.json` | Last analysed commit + "already alerted" ledger, shared by the GUI and the CLI. |
-| `DATAMINE_PICS_DIR` | `~/.local/share/wt-datamines/pics` | Where changed images are downloaded (one folder per commit). |
-| `DATAMINE_DUMP_DIR` | `~/.local/share/wt-datamines/dumps` | Where `--commit --dump` saves raw commits. |
-| `DATAMINE_MAX_SECTIONS` | `300` | Maximum number of sections shown for a very large commit. |
-| `DATAMINE_GUI_MAX_IMAGES` | `48` | Maximum thumbnails per commit in the GUI. |
-
-Example for a terminal session (do not commit tokens or webhook URLs):
-
-```bash
-export GITHUB_TOKEN=ghp_xxx
-export DATAMINE_DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
-wt-datamines-auto-analyzer
-```
+</details>
 
 ## Data source
 
 - [War-Thunder-Datamine](https://github.com/gszabi99/War-Thunder-Datamine) by gszabi99: the commits analysed by this tool.
 - [War-Thunder-Live-Version](https://github.com/gszabi99/War-Thunder-Live-Version) by gszabi99: the WiP live and regular live version numbers.
 
-The analysis is automatic and heuristic: it reads what changed in the datamine files, so it can miss or misword things. Treat it as a quick overview, not as an official source.
+All the credit for the datamine itself goes to gszabi99. His hand-written analyses are also the reference this tool is measured against: its highlights are improved by comparing them with his, commit by commit.
 
-## Versioning
+## Contributing
 
-Versions follow [Semantic Versioning](https://semver.org/) and are tagged on GitHub (`v1.1.0`, …). See [CHANGELOG.md](CHANGELOG.md). The current version is shown in the About window and by `wt-datamines-watch --version`.
+Bug reports, translations and ideas are welcome: [open an issue](https://github.com/pixtolero/wt-datamines-auto-analyzer/issues). To work on the code:
 
-**Releasing** (maintainer): bump `__version__` in `wt_datamine_watch.py`, add a `## [x.y.z]` section to `CHANGELOG.md` and push to `main`: a GitHub Action creates the tag `vx.y.z` and the release, using that changelog section as its notes.
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+No network and no GTK needed. The tests check the Discord limits (10 embeds / 6000 characters per message, nothing dropped), the highlights of real big updates stored in `tests/fixtures/`, and that every UI string is translated. GitHub Actions runs them on each push and pull request, and the release workflow only publishes when they pass.
+
+The engine is `wt_datamine_watch.py` (one `_hl_*` function per kind of highlight), the interface is `wt_datamine_gui.py` and `wt_datamine_tray.py`, and the translations live in `i18n_gui.py` and `i18n_highlights.py`.
+
+To check your Discord webhook: `wt-datamines-watch --test-discord` (or *Preferences → Discord webhook → Send a test message*) posts a sample with every category and an image, and tells you why it failed if it did.
+
+## Versioning and releases
+
+[Semantic Versioning](https://semver.org/), tagged on GitHub (`v1.6.0`, …). See [CHANGELOG.md](CHANGELOG.md). The version is shown in the About window and by `wt-datamines-watch --version`.
+
+Maintainer: bump `__version__` in `wt_datamine_watch.py`, add a `## [x.y.z]` section to `CHANGELOG.md` and push to `main`: a GitHub Action creates the tag and the release (using that changelog section as notes) and builds the packages.
 
 ## License
 
 MIT, see [LICENSE](LICENSE).
-
-## Checking the Discord webhook
-
-`python3 wt_datamine_watch.py --test-discord` (or *Preferences → Discord webhook → Send a test message*) posts a sample with every category and an image. Network failures are retried a few times; if it still fails, the reason is shown (no connection, rate limit, refused token, deleted webhook).
-
-## Tests
-
-```
-python -m unittest discover -s tests -v
-```
-
-No network and no GTK needed. They check the Discord limits (10 embeds / 6000 characters per message, nothing dropped), the highlights of a real big update stored in `tests/fixtures/` (37 new vehicles, NKL-26) and that every UI string used is translated. GitHub Actions runs them on each push and pull request, and the release workflow only publishes when they pass.
