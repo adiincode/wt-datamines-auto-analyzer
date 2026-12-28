@@ -80,7 +80,7 @@ import requests
 # Configuration                                                               #
 # --------------------------------------------------------------------------- #
 
-__version__ = "1.6.0"   # single source of truth: GUI, --version and releases (see CHANGELOG.md)
+__version__ = "1.6.1"   # single source of truth: GUI, --version and releases (see CHANGELOG.md)
 
 REPO = "gszabi99/War-Thunder-Datamine"
 BRANCH = "master"
@@ -3272,7 +3272,9 @@ def _hl_sensors_techtree(out: dict) -> list:
     if sens_n or band_n:
         bits = []
         if sens_n:
-            bits.append(f"{sens_n} sensors list {', '.join(dict.fromkeys(sens_ids[:4]))} in their detection lists")
+            ids_ = list(dict.fromkeys(sens_ids))
+            shown_ = ", ".join(("{{" + i_ + "}}") if re.fullmatch(r"[a-z0-9_]+", i_) else i_ for i_ in ids_[:8]) + (f" (+{len(ids_) - 8} more)" if len(ids_) > 8 else "")
+            bits.append(f"{sens_n} sensors list {shown_} in their detection lists")
         if band_n:
             bits.append(f"a band enabled on {band_n} sensors")
         hl.append("📡 Sensors: " + "; ".join(bits))
@@ -3322,8 +3324,14 @@ def _hl_loadouts(out: dict) -> list:
                     ids = [i for i in ids if i not in irm]
                 if not ids:
                     continue
+                copies = [i for i in ids if label == "loadout" and ("killstreak" in i or i.endswith("_tutorial"))]
+                if copies and len(copies) < len(ids):                # tutorial / killstreak copies of a loadout: counted, not listed
+                    ids = [i for i in ids if i not in copies]
+                else:
+                    copies = []
                 shown = ", ".join(("{{w:%s}}" % i) if label == "weapon" else i for i in ids[:10])
-                hl.append(f"🧰 {mark} {label}{'s' if len(ids) > 1 else ''}: {shown}" + (f" (+{len(ids) - 10})" if len(ids) > 10 else ""))
+                hl.append(f"🧰 {mark} {label}{'s' if len(ids) > 1 else ''}: {shown}" + (f" (+{len(ids) - 10})" if len(ids) > 10 else "")
+                          + (f" (+{len(copies)} killstreak / tutorial variants)" if copies else ""))
     return hl
 
 
@@ -4179,6 +4187,9 @@ def _dedupe_names(line: str) -> str:
     if line.startswith(("📈 BR no longer hidden", "🎯 Night vision enabled")):
         head, sep, names = line.partition(": ")
         return head + sep + uniq(names)
+    if line.startswith("📡 Sensors:"):
+        return re.sub(r"(sensors list )(.*?)( in their detection lists)",
+                      lambda m_: m_.group(1) + re.sub(r"^(.*?)( \(\+\d+ more\))?$", lambda k: uniq(k.group(1)) + (k.group(2) or ""), m_.group(2)) + m_.group(3), line)
     if line.startswith("🧰 New weapon"):
         head, sep, names = line.partition(": ")
         return head + sep + uniq(names)

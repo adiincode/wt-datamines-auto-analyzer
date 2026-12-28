@@ -2,6 +2,13 @@
 
 All notable changes to this project. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [Semantic Versioning](https://semver.org/): the version number lives in `wt_datamine_watch.py` (`__version__`), is shown in the About window and by `wt-datamines-watch --version`.
 
+## [1.6.1] - 2026-12-28
+
+### Changed
+- `📡` the sensors line now shows vehicle names (and each name once) instead of raw ids like `f_16c_block_50_germany_killstreak`.
+- `🧰` new loadouts: killstreak and tutorial copies of a loadout are counted (`+6 killstreak / tutorial variants`) instead of listed one by one.
+- New highlight when an id such as `N011R` is added to the lists of aircraft (PR #4).
+
 ## [1.6.0] - 2026-12-25
 
 ### Changed

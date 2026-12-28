@@ -683,6 +683,21 @@ class Dumps36To40(unittest.TestCase):
         self.assertIn("🎯 New mission files: air_northern_islands_bfd_norespawn", hl)
 
 
+class RawIdsHidden(unittest.TestCase):
+    def test_sensor_line_uses_placeholders_and_dedupes(self):
+        hl = wt.build_highlights([], {}, {}, {}, [], {}, {"Sensor: x": ["added 2 list entries: f_16c_block_50_killstreak; f_16c_block_50_germany_killstreak"]})
+        self.assertIn("{{f_16c_block_50_killstreak}}", hl[0])
+        self.assertEqual(wt._dedupe_names("📡 Sensors: 53 sensors list F-16CM, F-16CM, F-16CM in their detection lists"),
+                         "📡 Sensors: 53 sensors list F-16CM in their detection lists")
+
+    def test_killstreak_and_tutorial_loadouts_are_counted(self):
+        out = {f"Weapon preset: {i}": ["added file"] for i in ("f_16c_1xb61", "f_16c_killstreak_b61", "fa_18e_aim_tutorial")}
+        line = [h for h in wt.build_highlights([], {}, {}, {}, [], {}, out) if h.startswith("🧰")][0]
+        self.assertEqual(line, "🧰 New loadout: f_16c_1xb61 (+2 killstreak / tutorial variants)")
+        for lang in ("fr", "it", "es", "de", "ru"):
+            self.assertNotIn("variants", wt.localize_highlight(line, lang))
+
+
 class Dumps41To45(unittest.TestCase):
     def _hl(self, out):
         return wt.build_highlights([], {}, {}, {}, [], {}, out)
