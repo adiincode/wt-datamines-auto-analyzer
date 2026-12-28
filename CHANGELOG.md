@@ -2,6 +2,14 @@
 
 All notable changes to this project. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [Semantic Versioning](https://semver.org/): the version number lives in `wt_datamine_watch.py` (`__version__`), is shown in the About window and by `wt-datamines-watch --version`.
 
+## [1.6.2] - 2026-12-28
+
+### Fixed
+- `N011R` is a radar, not a weapon: the line "New weapons added to aircraft" is now `📡 Radar warning receivers: N011R added to the threat lists of aircraft`.
+
+### Changed
+- Dump 2.63.0.48: `✈️` the same arm coordinate moved on several aircraft (P-47), `🎥` lens distortion disabled for infantry, shorter map names for Nuclear Escalation.
+
 ## [1.6.1] - 2026-12-28
 
 ### Changed

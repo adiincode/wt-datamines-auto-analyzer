@@ -698,6 +698,25 @@ class RawIdsHidden(unittest.TestCase):
             self.assertNotIn("variants", wt.localize_highlight(line, lang))
 
 
+class Dump48(unittest.TestCase):
+    def _hl(self, out):
+        return wt.build_highlights([], {}, {}, {}, [], {}, out)
+
+    def test_moved_arm_needs_several_aircraft(self):
+        note = ["Arm: [1, 0, 0] → [-1, 0, 0]"]
+        self.assertIn("✈️ Flight model: A, B, C: arm longitudinal coordinate 1 → -1", self._hl({"A, B, C": note}))
+        self.assertFalse([h for h in self._hl({"A": note}) if h.startswith("✈️")])
+
+    def test_lens_distortion_and_translations(self):
+        hl = self._hl({"Game parameters (settings.blkx)": ["added config_diff_human: lensDistortions false"]})
+        self.assertIn("🎥 Lens distortion disabled for infantry", hl)
+        for lang in ("fr", "it", "es", "de", "ru"):
+            for line in (hl[-1], "📡 Radar warning receivers: N011R added to the threat lists of aircraft ×9 (A)",
+                         "✈️ Flight model: A: arm longitudinal coordinate 1 → -1"):
+                done = wt.localize_highlight(line, lang)
+                self.assertNotRegex(done, "Lens distortion|threat lists|arm longitudinal", lang)
+
+
 class Dumps41To45(unittest.TestCase):
     def _hl(self, out):
         return wt.build_highlights([], {}, {}, {}, [], {}, out)
@@ -1004,13 +1023,13 @@ class ExtractedHighlights(unittest.TestCase):
         """Weapon/missile IDs (N011R) added to flight models should produce a highlight."""
         out = {"F 15e, F 15c": ["added 1 list entry: N011R"]}
         hl = wt._hl_vehicle_features(out, {}, None, ("Weapon", "Sensor", "Scene", "Level", "Game", "Entity", "Template", "Missions", "Hangar"))
-        self.assertTrue(any("New weapons added to aircraft" in h for h in hl))
+        self.assertTrue(any("Radar warning receivers: N011R" in h for h in hl))
         self.assertTrue(any("N011R" in h for h in hl))
 
     def test_new_weapon_ids_multiple_aircraft(self):
         """Multiple aircraft with the same new weapon ID are grouped."""
         out = {"F 15e": ["added 1 list entry: N011R"], "F 15c": ["added 1 list entry: N011R"], "F 16C": ["added 1 list entry: N011R"]}
         hl = wt._hl_vehicle_features(out, {}, None, ("Weapon", "Sensor", "Scene", "Level", "Game", "Entity", "Template", "Missions", "Hangar"))
-        weapon_hl = [h for h in hl if "New weapons added to aircraft" in h]
+        weapon_hl = [h for h in hl if "Radar warning receivers: N011R" in h]
         self.assertEqual(len(weapon_hl), 1)
-        self.assertIn("3 aircraft", weapon_hl[0])
+        self.assertIn("×3", weapon_hl[0])

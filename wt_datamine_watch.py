@@ -80,7 +80,7 @@ import requests
 # Configuration                                                               #
 # --------------------------------------------------------------------------- #
 
-__version__ = "1.6.1"   # single source of truth: GUI, --version and releases (see CHANGELOG.md)
+__version__ = "1.6.2"   # single source of truth: GUI, --version and releases (see CHANGELOG.md)
 
 REPO = "gszabi99/War-Thunder-Datamine"
 BRANCH = "master"
@@ -3204,6 +3204,9 @@ def _hl_vehicle_systems(out: dict, veh_skip: tuple) -> list:
             hl.append(f"🛰️ GNSS launching {what_}: {_hl_wnames(names_)}")
     # Visual detection (how far targets are seen): base range, range per metre of size, below-horizon multiplier
     vis, below = [], {"old": [], "new": []}
+    for n_ in out.get("Game parameters (settings.blkx)", []):
+        if re.match(r"^added config_diff_human: lensDistortions false", n_):
+            hl.append("🎥 Lens distortion disabled for infantry")
     for n_ in out.get("Game parameters (gameparams.blkx)", []):
         m_ = re.match(r"^visualDetectDistanceFor0mBboxDiagTarget: ([\d.]+) → ([\d.]+)(?: \(([^)]+)\))?", n_)
         if m_:
@@ -3707,6 +3710,7 @@ def _hl_vehicle_features(out: dict, new_v: dict, new_names: set | None, veh_skip
                ("drag / lift", r"^(Oswalds\w*|ClTo\w*|Cl\d|ClMax\w*|CdMin\w*|Cx\w*)"),
                ("fuel tanks", r"^(tank\d+_(capacity|priority)|SeparateFuelTanks)"))
     fm: dict = {}
+    arms: dict = {}
     for subj, notes in out.items():
         if subj.startswith(veh_skip) or subj.startswith("__"):
             continue
@@ -3719,6 +3723,16 @@ def _hl_vehicle_features(out: dict, new_v: dict, new_names: set | None, veh_skip
         cats = [lab for lab, rx in fm_cats if sum(bool(re.search(rx, n)) for n in notes) >= 2]
         if cats:
             fm.setdefault(", ".join(cats), []).extend(x.strip("▄◄ ") for x in subj.split(", "))
+        else:
+            for n_ in notes:
+                am = re.match(r"^Arm: \[(-?[\d.]+), [^\]]*\] → \[(-?[\d.]+), ", n_)
+                if am and am.group(1) != am.group(2):
+                    arms.setdefault((am.group(1), am.group(2)), []).extend(x.strip("▄◄ ") for x in subj.split(", "))
+    for (a_, b_), v in arms.items():
+        if len(set(v)) >= 3:                 # one aircraft alone is too small a tweak to announce
+            names_ = list(dict.fromkeys(v))
+            fm.setdefault(f"arm longitudinal coordinate {a_} → {b_}", []).extend(
+                names_[:6] + ([f"+{len(names_) - 6}"] if len(names_) > 6 else []))
     if fm:
         hl.append("✈️ Flight model: " + "; ".join(f"{', '.join(dict.fromkeys(v))}: {k}" for k, v in fm.items()))
     # Active protection systems and naval equipment added to vehicles
@@ -3738,24 +3752,21 @@ def _hl_vehicle_features(out: dict, new_v: dict, new_names: set | None, veh_skip
         hl.append("🛡️ Active protection added: " + "; ".join(f"{', '.join(dict.fromkeys(v))} ({k})" for k, v in aps.items()))
     if nav:
         hl.append("🚢 Naval features: " + "; ".join(f"{', '.join(dict.fromkeys(v))}: {k}" for k, v in nav.items()))
-    # New weapon/missile IDs added to aircraft flight models (list entries in detection/weapon lists)
-    wpn_add: dict = {}
+    # Radar ids (N001, N011R…) added to the threat lists of the radar warning receivers carried by aircraft
+    radar_add: dict = {}
     for subj, notes in out.items():
         if subj.startswith(veh_skip) or subj.startswith("__"):
             continue
         for n in notes:
             m = re.match(r"^added \d+ list entr(y|ies): (.+)$", n)
             if m:
-                ids = [x.strip() for x in m.group(2).split("; ")]
-                for wid in ids:
-                    if re.match(r"^N\d{3,4}[A-Z]?$", wid):  # weapon/missile IDs like N011R
-                        wpn_add.setdefault(wid, []).extend(x.strip("▄◄ ") for x in subj.split(", "))
-    if wpn_add:
-        parts = []
-        for wid, vehicles in sorted(wpn_add.items()):
-            uniq = list(dict.fromkeys(vehicles))
-            parts.append(f"{{{{w:{wid}}}}} → {len(uniq)} aircraft ({', '.join(uniq[:4])}{f', +{len(uniq) - 4}' if len(uniq) > 4 else ''})")
-        hl.append("🚀 New weapons added to aircraft: " + "; ".join(parts))
+                for rid in (x.strip() for x in m.group(2).split("; ")):
+                    if re.match(r"^N\d{3,4}[A-Z]?$", rid):
+                        radar_add.setdefault(rid.upper(), []).extend(x.strip("▄◄ ") for x in subj.split(", "))
+    for rid, vehicles in sorted(radar_add.items()):
+        uniq = list(dict.fromkeys(vehicles))
+        hl.append(f"📡 Radar warning receivers: {rid} added to the threat lists of aircraft ×{len(uniq)} ("
+                  f"{', '.join(uniq[:4])}{f', +{len(uniq) - 4}' if len(uniq) > 4 else ''})")
     return hl
 
 
@@ -4376,7 +4387,7 @@ def detail_notes(files: list, sha: str, resolve_names: bool = True, parent_sha: 
                 d_ = sum(1 for l in patch.splitlines() if l.startswith("-"))
                 g = mission_groups.setdefault(grp, MissionGroup())
                 mp_ = parts[-3] if grp == "static_units" and len(parts) >= 3 else base.rsplit(".", 1)[0]
-                mp_ = re.sub(r"_bfd.*$|_norespawn$", "", re.sub(r"^(air|tank|ship|hel)_", "", mp_)).replace("_", " ").strip().title()
+                mp_ = re.sub(r"(_mirror)?_nuclear_escalation.*$|_mirror$|_bfd.*$|_norespawn$", "", re.sub(r"^(air|tank|ship|hel)_", "", mp_)).replace("_", " ").strip().title()
                 if mp_ and mp_ not in g.maps:
                     g.maps.append(mp_)
                 g.n_files += 1
