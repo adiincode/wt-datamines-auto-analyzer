@@ -984,3 +984,18 @@ class ExtractedHighlights(unittest.TestCase):
         out = {"new controls texts": ['"New Control"']}
         hl = wt._hl_new_texts(out, [], [])
         self.assertTrue(any("New texts" in h for h in hl))
+
+    def test_new_weapon_ids_added_to_aircraft(self):
+        """Weapon/missile IDs (N011R) added to flight models should produce a highlight."""
+        out = {"F 15e, F 15c": ["added 1 list entry: N011R"]}
+        hl = wt._hl_vehicle_features(out, {}, None, ("Weapon", "Sensor", "Scene", "Level", "Game", "Entity", "Template", "Missions", "Hangar"))
+        self.assertTrue(any("New weapons added to aircraft" in h for h in hl))
+        self.assertTrue(any("N011R" in h for h in hl))
+
+    def test_new_weapon_ids_multiple_aircraft(self):
+        """Multiple aircraft with the same new weapon ID are grouped."""
+        out = {"F 15e": ["added 1 list entry: N011R"], "F 15c": ["added 1 list entry: N011R"], "F 16C": ["added 1 list entry: N011R"]}
+        hl = wt._hl_vehicle_features(out, {}, None, ("Weapon", "Sensor", "Scene", "Level", "Game", "Entity", "Template", "Missions", "Hangar"))
+        weapon_hl = [h for h in hl if "New weapons added to aircraft" in h]
+        self.assertEqual(len(weapon_hl), 1)
+        self.assertIn("3 aircraft", weapon_hl[0])
