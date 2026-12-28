@@ -432,6 +432,7 @@ NOTIFY_CATEGORIES = {
 
 
 def highlight_category(line: str) -> str:
+    """Return the notification category for a highlight line."""
     for cat, icons in NOTIFY_CATEGORIES.items():
         if line.startswith(icons):
             return cat
@@ -463,6 +464,7 @@ def history_save(path, cache: dict, keep: int = 60) -> None:
 
 
 def history_load(path) -> dict:
+    """Load the commit history cache from path, returning an empty dict on failure."""
     import json as _json
     try:
         data = _json.loads(Path(path).read_text(encoding="utf-8"))
@@ -1404,6 +1406,7 @@ def load_state() -> dict:
 
 
 def save_state(last_sha: str | None, alerted: list) -> None:
+    """Save the last seen SHA and recent alerted commits to the state file."""
     STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
     # Keep only the newest LEDGER_MAX entries.
     alerted = alerted[-LEDGER_MAX:]
@@ -1461,6 +1464,7 @@ def normalize_categories(found: dict) -> dict:
 
 
 def extract_vehicle_names(paths: list) -> list:
+    """Extract sorted vehicle names from changed datamine paths."""
     names = set()
     for _, p in paths:
         m = re.search(r"aces\.vromfs\.bin_u/(?:units|tankmodels)/([^/]+)/?", p)
@@ -1664,6 +1668,7 @@ def _pick_attr(values: list) -> tuple[str, bool]:
 
 
 def format_country(raw: str) -> str:
+    """Return the uppercase country suffix from a country_* identifier."""
     m = re.fullmatch(r"country_(\w+)", raw)
     return m.group(1).upper() if m else raw
 
