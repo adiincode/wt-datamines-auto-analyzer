@@ -3730,6 +3730,24 @@ def _hl_vehicle_features(out: dict, new_v: dict, new_names: set | None, veh_skip
         hl.append("🛡️ Active protection added: " + "; ".join(f"{', '.join(dict.fromkeys(v))} ({k})" for k, v in aps.items()))
     if nav:
         hl.append("🚢 Naval features: " + "; ".join(f"{', '.join(dict.fromkeys(v))}: {k}" for k, v in nav.items()))
+    # New weapon/missile IDs added to aircraft flight models (list entries in detection/weapon lists)
+    wpn_add: dict = {}
+    for subj, notes in out.items():
+        if subj.startswith(veh_skip) or subj.startswith("__"):
+            continue
+        for n in notes:
+            m = re.match(r"^added \d+ list entr(y|ies): (.+)$", n)
+            if m:
+                ids = [x.strip() for x in m.group(2).split("; ")]
+                for wid in ids:
+                    if re.match(r"^N\d{3,4}[A-Z]?$", wid):  # weapon/missile IDs like N011R
+                        wpn_add.setdefault(wid, []).extend(x.strip("▄◄ ") for x in subj.split(", "))
+    if wpn_add:
+        parts = []
+        for wid, vehicles in sorted(wpn_add.items()):
+            uniq = list(dict.fromkeys(vehicles))
+            parts.append(f"{{{{w:{wid}}}}} → {len(uniq)} aircraft ({', '.join(uniq[:4])}{f', +{len(uniq) - 4}' if len(uniq) > 4 else ''})")
+        hl.append("🚀 New weapons added to aircraft: " + "; ".join(parts))
     return hl
 
 
