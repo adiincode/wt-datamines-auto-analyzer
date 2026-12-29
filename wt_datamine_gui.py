@@ -148,6 +148,7 @@ def analyze(sha: str, commit: dict | None = None, on_progress=None) -> dict | No
 
 
 def send_discord(res: dict) -> bool:
+    """Send a Discord alert for a datamine result and return whether it was sent."""
     if not wt.DISCORD_WEBHOOK_URL:
         return False
     commit = res["commit"]
@@ -176,6 +177,7 @@ from i18n_gui import STRINGS
 
 
 def load_config() -> dict:
+    """Load the saved GUI configuration, returning an empty dict on failure."""
     try:
         return json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -183,6 +185,7 @@ def load_config() -> dict:
 
 
 def save_config(cfg: dict) -> None:
+    """Write the GUI configuration with private file permissions."""
     try:
         CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
         CONFIG_FILE.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
@@ -210,6 +213,7 @@ def launch_command() -> str:
 
 
 def set_autostart(on: bool) -> bool:
+    """Enable or disable the desktop autostart entry and return success."""
     try:
         if on:
             AUTOSTART_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -713,6 +717,7 @@ def enabled_categories():
 
 
 def should_notify(res: dict) -> bool:
+    """Return whether the notification mode and categories allow an alert for res."""
     if _notify_mode == "off":
         return False
     if not wt.matches_categories(res["details"], enabled_categories()):
